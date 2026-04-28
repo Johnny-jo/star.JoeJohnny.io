@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI RAG Harness for Engineering Knowledge</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: rgba(10, 20, 36, 0.88);
+      --panel-soft: rgba(17, 31, 54, 0.72);
+      --line: rgba(133, 170, 255, 0.18);
+      --text: #e8f0ff;
+      --muted: #9db1d1;
+      --primary: #79a8ff;
+      --primary-strong: #4e86ff;
+      --accent: #69f0d0;
+      --warning: #ffc56c;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --radius: 22px;
+      --max-width: 1180px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(78, 134, 255, 0.24), transparent 28%),
+        radial-gradient(circle at 80% 20%, rgba(105, 240, 208, 0.16), transparent 24%),
+        linear-gradient(180deg, #07111f 0%, #0a1630 48%, #07101f 100%);
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .shell {
+      width: min(var(--max-width), calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 17, 31, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 16px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary-strong), var(--accent));
+      color: #04101e;
+      font-weight: 800;
+      box-shadow: var(--shadow);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      font-size: 0.96rem;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--text);
+    }
+
+    .hero {
+      padding: 72px 0 42px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .hero-card,
+    .panel,
+    .metric,
+    .timeline-step,
+    .faq-item,
+    .use-case,
+    .highlight {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      padding: 34px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -80px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(121, 168, 255, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(121, 168, 255, 0.12);
+      border: 1px solid rgba(121, 168, 255, 0.2);
+      color: #cfe0ff;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 5vw, 4.5rem);
+      max-width: 12ch;
+      margin-bottom: 18px;
+    }
+
+    .hero-copy {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.75;
+      max-width: 62ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+
+    .button {
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .button:hover,
+    .button:focus-visible {
+      transform: translateY(-2px);
+    }
+
+    .button-primary {
+      background: linear-gradient(135deg, var(--primary-strong), #8f9cff);
+      color: white;
+    }
+
+    .button-secondary {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-side {
+      display: grid;
+      gap: 18px;
+    }
+
+    .metric {
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(9, 20, 37, 0.95), rgba(15, 28, 49, 0.84));
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 10px;
+    }
+
+    .metric-value {
+      font-size: 2.1rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .metric-text {
+      color: #c6d3ea;
+      line-height: 1.65;
+    }
+
+    main section {
+      padding: 26px 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      margin: 0;
+      max-width: 56ch;
+      line-height: 1.7;
+    }
+
+    .panel {
+      padding: 26px;
+    }
+
+    .grid-3,
+    .grid-4,
+    .grid-2 {
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .highlight {
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(16, 30, 52, 0.92), rgba(10, 22, 39, 0.9));
+    }
+
+    .highlight h3 {
+      margin-bottom: 12px;
+      font-size: 1.2rem;
+    }
+
+    .highlight p,
+    .highlight li,
+    .use-case p,
+    .faq-answer,
+    .timeline-step p,
+    .bullet-list li {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .bullet-list {
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    .tab.active {
+      color: white;
+      border-color: rgba(121, 168, 255, 0.45);
+      background: rgba(121, 168, 255, 0.14);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 16px;
+    }
+
+    .timeline-step {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .step-number {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      background: linear-gradient(135deg, rgba(78, 134, 255, 0.22), rgba(105, 240, 208, 0.22));
+      border: 1px solid rgba(121, 168, 255, 0.18);
+      color: #f5fbff;
+    }
+
+    .timeline-step h3 {
+      margin-bottom: 10px;
+    }
+
+    .use-case {
+      padding: 22px;
+      background: var(--panel-soft);
+    }
+
+    .use-case-tag {
+      display: inline-flex;
+      margin-bottom: 12px;
+      color: var(--warning);
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .faq-item {
+      overflow: hidden;
+    }
+
+    .faq-question {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      text-align: left;
+      padding: 20px 22px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .faq-question span:last-child {
+      color: var(--primary);
+      font-size: 1.2rem;
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      padding: 0 22px;
+      transition: max-height 0.28s ease, padding-bottom 0.28s ease;
+    }
+
+    .faq-item.open .faq-answer {
+      max-height: 240px;
+      padding-bottom: 22px;
+    }
+
+    .faq-item.open .faq-question span:last-child {
+      transform: rotate(45deg);
+    }
+
+    .cta {
+      margin: 30px 0 72px;
+      padding: 34px;
+      text-align: center;
+      background:
+        radial-gradient(circle at center, rgba(121, 168, 255, 0.16), transparent 42%),
+        linear-gradient(180deg, rgba(16, 30, 52, 0.95), rgba(9, 17, 31, 0.98));
+    }
+
+    .cta p {
+      color: var(--muted);
+      max-width: 58ch;
+      margin: 16px auto 0;
+      line-height: 1.75;
+    }
+
+    footer {
+      padding: 0 0 38px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 980px) {
+      .hero,
+      .grid-4,
+      .grid-3,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-step {
+        grid-template-columns: 1fr;
+      }
+
+      .section-head {
+        align-items: start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .hero-card,
+      .panel,
+      .metric,
+      .highlight,
+      .use-case,
+      .cta {
+        padding: 22px;
+      }
+
+      h1 {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav">
+      <a class="brand" href="#top">
+        <div class="brand-mark">R</div>
+        <span>RAG Harness Knowledge</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#use-cases">Use Cases</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell" id="top">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="eyebrow">Engineering Knowledge, Retrieval, and Grounded AI</div>
+        <h1>Build an AI RAG Harness That Engineers Can Trust</h1>
+        <p class="hero-copy">
+          A practical RAG harness connects large language models with real engineering knowledge:
+          source code, architecture records, runbooks, tickets, APIs, standards, and operational signals.
+          The goal is not only better answers, but reliable reasoning, traceability, and reusable workflow automation.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#architecture">Explore the Stack</a>
+          <button class="button button-secondary" id="scrollWorkflow">See the Workflow</button>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="metric">
+          <div class="metric-label">What a Harness Does</div>
+          <div class="metric-value">Grounds AI</div>
+          <div class="metric-text">
+            It retrieves the right project evidence before generation, so answers stay aligned with actual systems, standards, and current context.
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Why Engineering Teams Care</div>
+          <div class="metric-value">Less Guessing</div>
+          <div class="metric-text">
+            Engineers need precise, source-backed outputs for design, debugging, onboarding, incident response, and delivery acceleration.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section id="overview">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Core Idea</div>
+            <h2>What "AI RAG Harness for Engineering Knowledge" Means</h2>
+          </div>
+          <p>
+            The harness is the orchestration layer around retrieval, ranking, prompting, validation, and observability. It turns raw engineering assets into a dependable context system for AI-assisted work.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="highlight">
+            <h3>Engineering Knowledge Sources</h3>
+            <ul class="bullet-list">
+              <li>Code repositories, modules, and internal libraries</li>
+              <li>Architecture decision records and design specs</li>
+              <li>Runbooks, postmortems, and incident timelines</li>
+              <li>Issue trackers, tickets, pull requests, and change logs</li>
+            </ul>
+          </article>
+          <article class="highlight">
+            <h3>Harness Responsibilities</h3>
+            <ul class="bullet-list">
+              <li>Index heterogeneous documents into retrieval-ready chunks</li>
+              <li>Route user intent to the right retrieval and generation path</li>
+              <li>Attach citations, confidence signals, and answer constraints</li>
+              <li>Measure relevance, quality, latency, and failure patterns</li>
+            </ul>
+          </article>
+          <article class="highlight">
+            <h3>Business Impact</h3>
+            <ul class="bullet-list">
+              <li>Faster onboarding for new engineers</li>
+              <li>Lower time-to-resolution during incidents</li>
+              <li>Higher consistency in design and implementation decisions</li>
+              <li>Better reuse of hard-won operational knowledge</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Interactive View</div>
+            <h2>Architecture Layers</h2>
+          </div>
+          <p>
+            Different layers solve different risk points: stale data, noisy retrieval, hallucinations, security boundaries, and weak evaluation. Use the tabs to inspect each concern area.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="tabs" role="tablist" aria-label="Architecture Layers">
+            <button class="tab active" data-tab="content" role="tab" aria-selected="true">Content Layer</button>
+            <button class="tab" data-tab="retrieval" role="tab" aria-selected="false">Retrieval Layer</button>
+            <button class="tab" data-tab="generation" role="tab" aria-selected="false">Generation Layer</button>
+            <button class="tab" data-tab="governance" role="tab" aria-selected="false">Governance Layer</button>
+          </div>
+
+          <div class="tab-panel active" id="content">
+            <div class="grid-2">
+              <article class="highlight">
+                <h3>Ingestion and Structuring</h3>
+                <p>
+                  Normalize data from code, docs, tickets, and logs. Preserve metadata such as repository, team, service, owner, environment, timestamp, and trust level.
+                </p>
+              </article>
+              <article class="highlight">
+                <h3>Chunking Strategy</h3>
+                <p>
+                  Chunk by engineering meaning instead of raw size. Keep API sections, code blocks, decisions, and incident sequences intact enough for retrieval to remain useful.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="retrieval">
+            <div class="grid-2">
+              <article class="highlight">
+                <h3>Hybrid Search</h3>
+                <p>
+                  Combine keyword matching, semantic vectors, metadata filters, and graph-style relationships to find relevant context even when user language differs from stored content.
+                </p>
+              </article>
+              <article class="highlight">
+                <h3>Re-ranking and Compression</h3>
+                <p>
+                  Reduce noise with re-rankers, deduplicate overlapping chunks, and compress the final context window so the model receives the strongest possible evidence.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="generation">
+            <div class="grid-2">
+              <article class="highlight">
+                <h3>Answer Constraints</h3>
+                <p>
+                  Prompt the model to use retrieved evidence, cite sources, state uncertainty, and avoid claiming facts that are not supported by the current context set.
+                </p>
+              </article>
+              <article class="highlight">
+                <h3>Task-Aware Orchestration</h3>
+                <p>
+                  Different engineering tasks need different prompts and tools: debugging, code explanation, architecture Q and A, migration guidance, or incident retrospectives.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="governance">
+            <div class="grid-2">
+              <article class="highlight">
+                <h3>Security and Access</h3>
+                <p>
+                  Respect repository permissions, service boundaries, and sensitive operational data. A trustworthy harness never retrieves information the user should not see.
+                </p>
+              </article>
+              <article class="highlight">
+                <h3>Evaluation and Observability</h3>
+                <p>
+                  Track retrieval relevance, citation quality, answer usefulness, latency, failure classes, and drift across changing documentation and code bases.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="workflow">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Execution Flow</div>
+            <h2>How the Harness Works in Practice</h2>
+          </div>
+          <p>
+            The harness turns a natural language request into a bounded, evidence-backed answer path. Each stage reduces ambiguity and raises confidence.
+          </p>
+        </div>
+
+        <div class="timeline">
+          <article class="timeline-step">
+            <div class="step-number">01</div>
+            <div>
+              <h3>Understand the Query</h3>
+              <p>
+                Detect intent such as troubleshooting, onboarding, design review, compliance lookup, or code impact analysis. Extract services, environments, teams, and time windows.
+              </p>
+            </div>
+          </article>
+          <article class="timeline-step">
+            <div class="step-number">02</div>
+            <div>
+              <h3>Retrieve the Best Evidence</h3>
+              <p>
+                Search across technical artifacts using semantic meaning, exact terms, metadata filters, and domain-specific ranking rules tuned for engineering content.
+              </p>
+            </div>
+          </article>
+          <article class="timeline-step">
+            <div class="step-number">03</div>
+            <div>
+              <h3>Compose a Context Bundle</h3>
+              <p>
+                Assemble the most relevant code snippets, documents, decisions, and recent operational events into a compact prompt package with clear provenance.
+              </p>
+            </div>
+          </article>
+          <article class="timeline-step">
+            <div class="step-number">04</div>
+            <div>
+              <h3>Generate and Validate</h3>
+              <p>
+                Produce a response with references, uncertainty handling, and policy constraints. Optionally run checks against expected format, source coverage, or domain rules.
+              </p>
+            </div>
+          </article>
+          <article class="timeline-step">
+            <div class="step-number">05</div>
+            <div>
+              <h3>Learn from Feedback</h3>
+              <p>
+                Use accepted answers, skipped citations, failed tasks, and human corrections to improve chunking, ranking, prompts, and evaluation datasets over time.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="use-cases">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Real Value</div>
+            <h2>High-Impact Engineering Use Cases</h2>
+          </div>
+          <p>
+            Strong RAG harnesses are most valuable where engineering knowledge is fragmented, rapidly changing, and expensive to rediscover manually.
+          </p>
+        </div>
+
+        <div class="grid-4">
+          <article class="use-case">
+            <div class="use-case-tag">Onboarding</div>
+            <h3>Engineer Ramp-Up</h3>
+            <p>
+              Provide role-specific learning paths backed by internal architecture, coding patterns, deployment flow, ownership maps, and team conventions.
+            </p>
+          </article>
+          <article class="use-case">
+            <div class="use-case-tag">Operations</div>
+            <h3>Incident Guidance</h3>
+            <p>
+              Surface related alerts, past incidents, dashboards, service dependencies, known failure modes, and step-by-step runbooks during live response.
+            </p>
+          </article>
+          <article class="use-case">
+            <div class="use-case-tag">Delivery</div>
+            <h3>Implementation Support</h3>
+            <p>
+              Help developers find reusable modules, interface contracts, test strategies, migration notes, and architecture constraints before coding.
+            </p>
+          </article>
+          <article class="use-case">
+            <div class="use-case-tag">Governance</div>
+            <h3>Compliance and Review</h3>
+            <p>
+              Map policies to systems, explain required controls, and retrieve evidence from design records, code, configs, and audit-ready documentation.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Design Principles</div>
+            <h2>What Makes a Good Engineering RAG Harness</h2>
+          </div>
+          <p>
+            Reliability comes from system design, not from model size alone. Strong engineering assistants are disciplined about evidence, scope, and continuous measurement.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="highlight">
+            <h3>Freshness Over Volume</h3>
+            <p>
+              Outdated but massive corpora often perform worse than smaller, continuously refreshed sources with strong metadata and ownership.
+            </p>
+          </article>
+          <article class="highlight">
+            <h3>Citations Over Confidence</h3>
+            <p>
+              An answer should show where it came from. Users trust systems that expose source links, relevance, and gaps instead of speaking with false certainty.
+            </p>
+          </article>
+          <article class="highlight">
+            <h3>Evaluation Over Hype</h3>
+            <p>
+              Benchmark with real engineering tasks: root cause discovery, dependency tracing, policy lookup, migration planning, and architecture recall.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Quick Answers</div>
+            <h2>Frequently Asked Questions</h2>
+          </div>
+          <p>
+            These questions come up often when teams move from general AI experimentation to production-ready engineering knowledge systems.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <article class="faq-item open">
+            <button class="faq-question" type="button">
+              <span>Why not just use a large model without retrieval?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-answer">
+              Engineering work depends on local truth: repository state, internal architecture, team conventions, and recent incidents. Retrieval narrows the answer to current evidence.
+            </div>
+          </article>
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>What is special about engineering knowledge compared with general documents?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-answer">
+              Engineering knowledge is connected, versioned, and operational. Meaning often depends on service boundaries, ownership, environment, and change history.
+            </div>
+          </article>
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>How do we know if the harness is working well?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-answer">
+              Measure task success, source relevance, citation quality, latency, user trust, and behavior under failure cases such as stale docs or conflicting evidence.
+            </div>
+          </article>
+          <article class="faq-item">
+            <button class="faq-question" type="button">
+              <span>Can this support both developers and platform teams?</span>
+              <span>+</span>
+            </button>
+            <div class="faq-answer">
+              Yes. The same harness can serve coding, architecture, operations, governance, and onboarding workflows when retrieval policies and prompts are task-aware.
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel cta">
+        <div class="eyebrow">Final Takeaway</div>
+        <h2>Engineering AI Gets Better When Knowledge Gets Structured</h2>
+        <p>
+          A RAG harness is the bridge between language models and the living reality of engineering systems. When built well, it transforms scattered technical artifacts into trustworthy, explainable, and scalable AI assistance.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      Static front-end page built with HTML, CSS, and vanilla JavaScript.
+    </footer>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab");
+    const panels = document.querySelectorAll(".tab-panel");
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+
+        tabs.forEach((item) => {
+          item.classList.toggle("active", item === tab);
+          item.setAttribute("aria-selected", item === tab ? "true" : "false");
+        });
+
+        panels.forEach((panel) => {
+          panel.classList.toggle("active", panel.id === target);
+        });
+      });
+    });
+
+    document.querySelectorAll(".faq-question").forEach((button) => {
+      button.addEventListener("click", () => {
+        button.parentElement.classList.toggle("open");
+      });
+    });
+
+    document.getElementById("scrollWorkflow").addEventListener("click", () => {
+      document.getElementById("workflow").scrollIntoView({ behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>
